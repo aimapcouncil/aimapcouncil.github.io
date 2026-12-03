@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicagoland AI Map Council</title>
+<meta name="description" content="A regional council of universities and partner institutions exploring how AI is changing the way maps are made, read, preserved and governed. Monthly forums in the Chicago area.">
+<meta property="og:title" content="Chicagoland AI Map Council">
+<meta property="og:description" content="Monthly forums on how AI is changing the way maps are made, read, preserved and governed.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='3' fill='%23F1E6BC' stroke='%2312304A' stroke-width='2'/%3E%3Cpath d='M19 2C20.5 9 18 14 20 18C22 23 25 27 30 28V2Z' fill='%23D5E9F1'/%3E%3Cpath d='M19 2C20.5 9 18 14 20 18C22 23 25 27 30 28' fill='none' stroke='%2312304A' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='16' r='3' fill='%23A3145E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --paper: #FBFCFA;
+    --ink: #12304A;
+    --ink-soft: #435E74;
+    --lake: #D5E9F1;
+    --lake-deep: #9EC8DB;
+    --contour: #6C9FBE;
+    --water-ink: #3B7194;
+    --land: #F1E6BC;
+    --grid-major: rgba(18, 48, 74, .15);
+    --grid-minor: rgba(18, 48, 74, .07);
+    --magenta: #A3145E;
+    --rule: #C7D5DE;
+    --panel: #EDF5F8;
+    --foot-bg: #12304A;
+    --foot-ink: #E2EBF1;
+
+    --sans: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Spectral", Georgia, "Times New Roman", serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0E1C28;
+      --ink: #E2EBF1;
+      --ink-soft: #A6B9C8;
+      --lake: #11324A;
+      --lake-deep: #1F5577;
+      --contour: #3E7699;
+      --water-ink: #8FBAD4;
+      --land: #172733;
+      --grid-major: rgba(226, 235, 241, .12);
+      --grid-minor: rgba(226, 235, 241, .05);
+      --magenta: #F07DB9;
+      --rule: #2B4053;
+      --panel: #132636;
+      --foot-bg: #091520;
+      --foot-ink: #D5E1EA;
+      color-scheme: dark;
+    }
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--sans); color: var(--ink); }
+  h2 {
+    font-weight: 800;
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -.01em;
+    margin: 0 0 1.25rem;
+  }
+  h3 {
+    font-weight: 600;
+    font-size: 1.25rem;
+    line-height: 1.25;
+    margin: 0 0 .4rem;
+  }
+  p { margin: 0 0 1.1em; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--magenta); outline-offset: 3px; }
+
+  .wrap { width: min(1160px, 100% - clamp(2.5rem, 10vw, 6rem)); margin-inline: auto; }
+
+  .skip {
+    position: absolute; left: 1rem; top: -4rem; z-index: 10;
+    background: var(--ink); color: var(--paper);
+    padding: .6rem 1rem; font-family: var(--sans); font-weight: 600;
+  }
+  .skip:focus { top: 1rem; }
+
+  /* ---------- Buttons & links ---------- */
+  .btn {
+    display: inline-block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.2;
+    padding: .85rem 1.35rem .7rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--magenta); border-color: var(--magenta); }
+  .text-link {
+    font-family: var(--sans);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--magenta);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .text-link:hover { color: var(--magenta); }
+
+  /* ---------- Header ---------- */
+  .site-header { background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .header-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .75rem 2rem; padding-block: 1rem;
+  }
+  .brand {
+    display: flex; align-items: center; gap: .7rem;
+    font-family: var(--sans); font-weight: 800; font-size: 1.05rem;
+    color: var(--ink); text-decoration: none;
+  }
+  .brand-mark { width: 32px; height: 32px; flex: none; }
+  .brand-mark .frame { fill: var(--land); stroke: var(--ink); stroke-width: 2; }
+  .brand-mark .water { fill: var(--lake); }
+  .brand-mark .edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  .brand-mark .pin { fill: var(--magenta); }
+  .site-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; list-style: none; margin: 0; padding: 0; }
+  .site-nav a {
+    font-family: var(--sans); font-weight: 600; font-size: .975rem;
+    text-decoration: none; padding-block: .3rem;
+    border-bottom: 2px solid transparent;
+  }
+  .site-nav a:hover { border-bottom-color: var(--magenta); }
+
+  /* ---------- Hero chart ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    min-height: clamp(560px, 86vh, 800px);
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--rule);
+    background: var(--land);
+  }
+  .chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .chart .land { fill: var(--land); }
+  .chart .lake { fill: var(--lake); }
+  .chart .grid-minor { fill: none; stroke: var(--grid-minor); stroke-width: 1; }
+  .chart .grid-major { fill: none; stroke: var(--grid-major); stroke-width: 1.2; }
+  .chart .diagonal { fill: none; stroke: var(--grid-major); stroke-width: 2; }
+  .chart .baseline { fill: none; stroke: var(--grid-major); stroke-width: 2.4; }
+  .chart .river { fill: none; stroke: var(--lake-deep); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .chart .shore { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; }
+  .chart .pier { fill: var(--land); stroke: var(--ink-soft); stroke-width: 1.2; }
+  .chart .contour { fill: none; stroke: var(--contour); stroke-width: 1.1; }
+  .chart .water-label {
+    font-family: var(--serif); font-style: italic; font-size: 30px; letter-spacing: .38em;
+    fill: var(--water-ink);
+    paint-order: stroke; stroke: var(--lake); stroke-width: 7px; stroke-linejoin: round;
+  }
+  .chart .origin-ring { fill: none; stroke: var(--magenta); stroke-width: 1.6; }
+  .chart .origin-dot { fill: var(--magenta); }
+  .chart .origin-label {
+    font-family: var(--sans); font-weight: 600; font-size: 15px;
+    fill: var(--magenta);
+    paint-order: stroke; stroke: var(--land); stroke-width: 6px; stroke-linejoin: round;
+  }
+
+  /* The one page-load moment: depth contours draw outward from the shore. */
+  .chart .contour {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.9s cubic-bezier(.3, .6, .2, 1) forwards;
+    animation-delay: calc(var(--i) * 170ms + 150ms);
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .chart .contour { animation: none; stroke-dashoffset: 0; }
+  }
+
+  .hero-inner { position: relative; z-index: 1; padding-block: 4rem 5.5rem; }
+  .hero h1 {
+    font-weight: 800;
+    font-size: clamp(2.75rem, 7.2vw, 5.4rem);
+    line-height: .98;
+    letter-spacing: -.018em;
+    margin: 0 0 1.6rem;
+    text-shadow: 0 0 3px var(--land), 0 0 10px var(--land);
+  }
+  .hero .lede {
+    font-size: clamp(1.15rem, 1.7vw, 1.32rem);
+    line-height: 1.55;
+    max-width: 30em;
+    margin-bottom: 1.75rem;
+    text-shadow: 0 0 3px var(--land), 0 0 10px var(--land);
+  }
+  .next {
+    display: inline-flex; align-items: center; gap: .65rem;
+    font-family: var(--sans); font-weight: 600; font-size: 1.05rem;
+    text-decoration: none; margin-bottom: 2rem;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: .55rem .9rem .45rem;
+    border-radius: 3px;
+  }
+  .next:hover { border-color: var(--magenta); }
+  .light {
+    width: 11px; height: 11px; border-radius: 50%; flex: none;
+    background: var(--magenta);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--magenta) 22%, transparent);
+    transform: translateY(-1px);
+  }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+
+  .readout {
+    position: absolute; z-index: 1;
+    right: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem);
+    display: grid; gap: .1rem; min-width: 17rem;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    padding: .6rem .85rem .5rem;
+    font-family: var(--sans); font-size: .875rem; line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout .coords { font-weight: 600; }
+  .readout .where { color: var(--ink-soft); }
+  @media (max-width: 760px), (hover: none) { .readout { display: none; } }
+  @media (max-width: 760px) {
+    .chart .origin, .chart .origin-label { display: none; }
+    .chart .river { opacity: .55; }
+  }
+
+  /* ---------- Sections ---------- */
+  .section { padding-block: clamp(4rem, 9vw, 7rem); scroll-margin-top: 0; }
+  .section + .section { border-top: 1px solid var(--rule); }
+  .section-intro { max-width: 38em; color: var(--ink-soft); }
+
+  /* About */
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+  }
+  .about-grid .prose p { max-width: 36em; }
+  .aims {
+    list-style: none; padding: 0;
+    margin: clamp(2.5rem, 6vw, 4.5rem) 0 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem;
+  }
+  .aims li, .involve > div { border-top: 2px solid var(--ink); padding-top: 1rem; }
+  .aims p, .involve p { font-size: 1rem; line-height: 1.55; color: var(--ink-soft); margin: 0; }
+
+  /* Focus areas as a map legend */
+  .legend {
+    margin-top: 2.5rem;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    padding: clamp(1.5rem, 3.5vw, 2.75rem);
+  }
+  .legend-list {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: 2.25rem 2.75rem;
+  }
+  .legend-item { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+  .legend-item p { font-size: 1rem; line-height: 1.5; color: var(--ink-soft); margin: 0; }
+  .sym { width: 56px; height: 32px; margin-top: .05rem; fill: none; stroke-width: 1.6; }
+  .sym .ink { stroke: var(--ink); }
+  .sym .mag { stroke: var(--magenta); }
+  .sym .wat { stroke: var(--contour); }
+  .sym .f-lake { fill: var(--lake); }
+  .sym .f-deep { fill: var(--lake-deep); }
+  .sym .f-cont { fill: var(--contour); }
+  .sym .f-land { fill: var(--land); }
+  .sym .f-paper { fill: var(--paper); }
+  .sym .f-ink { fill: var(--ink); stroke: none; }
+  .sym .f-mag { fill: var(--magenta); stroke: none; }
+  .sym .f-mag-soft { fill: color-mix(in srgb, var(--magenta) 12%, transparent); }
+  .legend-foot { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .threads { margin: 0; font-size: 1rem; color: var(--ink-soft); max-width: 48em; }
+
+  /* Forums: the rotation drawn as a route */
+  .route {
+    position: relative;
+    list-style: none; padding: 0; margin: 2.75rem 0 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem;
+  }
+  .route::before {
+    content: ""; position: absolute;
+    top: 19px; left: 20px; right: 0;
+    border-top: 2px dashed var(--magenta);
+  }
+  .stop {
+    position: relative; z-index: 1;
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--paper); border: 2px solid var(--magenta);
+    color: var(--magenta);
+    font-family: var(--sans); font-weight: 800; font-size: 1rem;
+    padding-top: 3px;
+    margin-bottom: 1.1rem;
+  }
+  .route p { font-size: 1rem; line-height: 1.55; color: var(--ink-soft); max-width: 22em; margin: 0; }
+
+  .forum-meta {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem); align-items: start;
+  }
+  .forum-meta .special p { max-width: 34em; }
+  .notice {
+    border: 1.5px solid var(--ink);
+    background: var(--panel);
+    padding: 1.6rem 1.75rem 1.4rem;
+    scroll-margin-top: 2rem;
+  }
+  .notice h3 { font-size: 1rem; color: var(--magenta); margin: 0; }
+  .notice .date {
+    font-family: var(--sans); font-weight: 800;
+    font-size: 1.65rem; line-height: 1.15;
+    margin: .35rem 0 .9rem;
+  }
+  .notice .small { font-size: .9375rem; color: var(--ink-soft); margin: 0; }
+
+  /* Get involved */
+  .involve {
+    margin-top: 2.5rem;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem;
+  }
+  .involve .btn { margin-top: 1.25rem; }
+
+  /* ---------- Footer ---------- */
+  .site-footer { background: var(--foot-bg); color: var(--foot-ink); }
+  .footer-inner {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem 3rem; align-items: end;
+    padding-block: 3rem;
+  }
+  .foot-name { font-family: var(--sans); font-weight: 800; font-size: 1.5rem; line-height: 1.15; margin: 0 0 .35rem; }
+  .site-footer p { font-size: .95rem; margin: 0; }
+  .foot-datum { max-width: 30em; opacity: .85; }
+  .foot-copy { font-family: var(--sans); opacity: .75; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 960px) {
+    .aims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .about-grid, .forum-meta { grid-template-columns: 1fr; }
+    .involve { grid-template-columns: 1fr; gap: 2rem; }
+  }
+  @media (max-width: 760px) {
+    .route { grid-template-columns: 1fr; gap: 1.75rem; }
+    .route::before { top: 20px; bottom: 20px; left: 19px; right: auto; border-top: 0; border-left: 2px dashed var(--magenta); }
+    .route li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 1.1rem; }
+    .route .stop { grid-row: 1 / span 2; margin: 0; }
+    .footer-inner { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 1.0625rem; }
+    .aims { grid-template-columns: 1fr; }
+    .site-nav ul { gap: .25rem 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="frame" x="1" y="1" width="30" height="30" rx="3"/>
+        <path class="water" d="M19 2C20.5 9 18 14 20 18C22 23 25 27 30 28V2Z"/>
+        <path class="edge" d="M19 2C20.5 9 18 14 20 18C22 23 25 27 30 28"/>
+        <circle class="pin" cx="14" cy="16" r="3"/>
+      </svg>
+      <span>Chicagoland AI Map Council</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="#about">About</a></li>
+        <li><a href="#focus">Focus areas</a></li>
+        <li><a href="#forums">Forums</a></li>
+        <li><a href="#involved">Get involved</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero: a stylized chart of the Chicago lakefront. 80 units = 1 mile; origin is State & Madison. -->
+  <section class="hero" id="top">
+    <svg class="chart" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="blocks" width="80" height="80" patternUnits="userSpaceOnUse" x="795" y="330">
+          <path class="grid-minor" d="M0 40H80M40 0V80"/>
+          <path class="grid-major" d="M0 0H80M0 80H80M0 0V80M80 0V80"/>
+        </pattern>
+        <clipPath id="land-clip">
+          <path d="M-10 -10L840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712L1450 770L-10 770Z"/>
+        </clipPath>
+      </defs>
+
+      <rect class="land" x="-10" y="-10" width="1460" height="780"/>
+
+      <g clip-path="url(#land-clip)">
+        <rect x="-10" y="-10" width="1460" height="780" fill="url(#blocks)"/>
+        <!-- Diagonal streets: Milwaukee, Ogden, Archer -->
+        <path class="diagonal" d="M752 282L300 -10M668 330L120 720M756 520L420 770"/>
+        <!-- State Street and Madison Street, the zero lines of the address grid -->
+        <path class="baseline" d="M795 -10V770M-10 330H1450"/>
+        <!-- Chicago River: main stem, North Branch, South Branch and canal -->
+        <path class="river" d="M845 290H762M762 290C745 240 725 170 690 100S655 20 640 -10M762 290C758 380 756 470 752 545C700 610 620 690 540 770"/>
+      </g>
+
+      <path id="lake" class="lake" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712L1450 -10Z"/>
+
+      <g>
+        <path class="contour" style="--i:0" pathLength="1" transform="translate(40 -36)" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+        <path class="contour" style="--i:1" pathLength="1" transform="translate(88 -80)" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+        <path class="contour" style="--i:2" pathLength="1" transform="translate(150 -136)" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+        <path class="contour" style="--i:3" pathLength="1" transform="translate(230 -206)" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+        <path class="contour" style="--i:4" pathLength="1" transform="translate(330 -292)" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+      </g>
+
+      <path class="shore" d="M840 -10C852 110 818 210 848 300C868 380 862 470 900 560C940 650 1040 700 1180 712C1280 720 1380 716 1450 712"/>
+      <!-- Navy Pier -->
+      <rect class="pier" x="838" y="267" width="46" height="6"/>
+
+      <text class="water-label" x="1010" y="240">Lake Michigan</text>
+
+      <g class="origin" transform="translate(795 330)">
+        <circle class="origin-ring" r="12"/>
+        <circle class="origin-dot" r="4.5"/>
+      </g>
+      <text class="origin-label" x="811" y="354">State &amp; Madison</text>
+    </svg>
+
+    <div class="wrap hero-inner">
+      <h1>Chicagoland<br>AI Map<br>Council</h1>
+      <p class="lede">Universities and partner institutions across the Chicago region, meeting monthly to work out how AI is changing the way maps are made, read, preserved and governed.</p>
+      <a class="next" href="#next"><span class="light" aria-hidden="true"></span>Next meeting: Friday, December 11</a>
+      <div class="actions">
+        <a class="btn" href="#involved">Get involved</a>
+        <a class="text-link" href="#focus">Explore the focus areas</a>
+      </div>
+    </div>
+
+    <div class="readout" aria-hidden="true">
+      <span class="coords">41.8820° N, 87.6279° W</span>
+      <span class="where">State &amp; Madison, where the city grid begins</span>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="wrap">
+      <div class="about-grid">
+        <h2>About the council</h2>
+        <div class="prose">
+          <p>Maps are being made, read and preserved in new ways. Machine learning can trace the roads on a nineteenth-century survey sheet, classify land use from satellite imagery, and read the handwritten notes in the margins of an atlas. The same tools raise hard questions about privacy, bias, and who gets to map whom.</p>
+          <p>The Chicagoland AI Map Council brings together universities and partner institutions across the region to work through those questions together. We meet monthly, rotate hosting among member universities, and keep the focus on what's useful to the people doing the work.</p>
+        </div>
+      </div>
+
+      <ul class="aims">
+        <li>
+          <h3>Share what's working</h3>
+          <p>Monthly forums where members present real projects, tools and results, including the ones that didn't go to plan.</p>
+        </li>
+        <li>
+          <h3>Prepare the workforce</h3>
+          <p>Track the skills the field needs now and next, and how universities and employers are building them.</p>
+        </li>
+        <li>
+          <h3>Care for collections</h3>
+          <p>Help map collections become findable, well described and preserved, whether or not they've been digitized.</p>
+        </li>
+        <li>
+          <h3>Map responsibly</h3>
+          <p>Keep governance, privacy, data lineage and community rights on the agenda from the start.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="focus">
+    <div class="wrap">
+      <h2>Focus areas</h2>
+      <p class="section-intro">The ground our forums cover. Each month's host chooses an area and shapes the session around it.</p>
+
+      <div class="legend">
+        <ul class="legend-list">
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="ink" d="M2 10H54M2 22H54"/>
+              <path class="mag" stroke-width="1.4" stroke-dasharray="5 4" d="M2 16H54"/>
+            </svg>
+            <div>
+              <h3>Map intelligence and analysis</h3>
+              <p>Digitizing historical maps, extracting roads, buildings and waterways automatically, restoring and georeferencing sheets, and modernizing their style.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <rect class="f-deep" x="4" y="4" width="8" height="8"/><rect class="f-lake" x="12" y="4" width="8" height="8"/><rect class="f-land" x="20" y="4" width="8" height="8"/><rect class="f-lake" x="28" y="4" width="8" height="8"/><rect class="f-cont" x="36" y="4" width="8" height="8"/><rect class="f-deep" x="44" y="4" width="8" height="8"/>
+              <rect class="f-lake" x="4" y="12" width="8" height="8"/><rect class="f-cont" x="12" y="12" width="8" height="8"/><rect class="f-deep" x="20" y="12" width="8" height="8"/><rect class="f-land" x="28" y="12" width="8" height="8"/><rect class="f-land" x="36" y="12" width="8" height="8"/><rect class="f-lake" x="44" y="12" width="8" height="8"/>
+              <rect class="f-land" x="4" y="20" width="8" height="8"/><rect class="f-deep" x="12" y="20" width="8" height="8"/><rect class="f-lake" x="20" y="20" width="8" height="8"/><rect class="f-cont" x="28" y="20" width="8" height="8"/><rect class="f-lake" x="36" y="20" width="8" height="8"/><rect class="f-land" x="44" y="20" width="8" height="8"/>
+              <rect class="ink" stroke-width="1" x="4" y="4" width="48" height="24"/>
+            </svg>
+            <div>
+              <h3>Geospatial data and remote sensing</h3>
+              <p>Reading satellite imagery for land use and objects, predicting urban growth, climate and disaster impacts, real-time geospatial intelligence, and fusing data from multiple sensors.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="mag f-mag-soft" stroke-dasharray="4 3" d="M8 7L43 4L52 17L41 28L9 26Z"/>
+              <circle class="f-ink" cx="29" cy="16" r="2.6"/>
+            </svg>
+            <div>
+              <h3>Spatial ethics and privacy</h3>
+              <p>Protecting location data, closing bias and representation gaps, Indigenous data sovereignty, surveillance and dual-use concerns, and community mapping rights.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <rect class="ink f-paper" x="10" y="3" width="36" height="26"/>
+              <rect class="ink" stroke-width=".8" x="13" y="6" width="30" height="20"/>
+              <path class="wat" stroke-width="1.4" d="M15 22C22 13 30 21 41 9"/>
+            </svg>
+            <div>
+              <h3>Cartographic heritage and preservation</h3>
+              <p>AI-assisted cataloging of map collections, damage assessment and restoration, reading handwriting on historical maps, and opening collections to the public through virtual reconstruction.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="ink" stroke-width="2.2" stroke-dasharray="10 3 2 3" d="M2 16H54"/>
+            </svg>
+            <div>
+              <h3>Governance</h3>
+              <p>The regulatory, policy, legal and compliance questions around spatial AI, and what responsible practice looks like across the field.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="ink" d="M12 16H24M32 16H44"/>
+              <circle class="ink f-paper" cx="8" cy="16" r="4"/>
+              <circle class="ink f-paper" cx="28" cy="16" r="4"/>
+              <circle class="f-mag" cx="48" cy="16" r="4.6"/>
+            </svg>
+            <div>
+              <h3>Data</h3>
+              <p>Models, data lineage and traceability, treating data as collections, and the processing that happens in between.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="ink" stroke-linejoin="round" d="M28 5L41 27H15Z"/>
+              <circle class="f-ink" cx="28" cy="19.5" r="2.4"/>
+            </svg>
+            <div>
+              <h3>Talent</h3>
+              <p>The skills the field needs now and in the future, how curricula are adapting, and how AI-intensive organizations train and hire.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <circle class="mag" stroke-width="1" stroke-dasharray="2 2.5" cx="28" cy="16" r="13"/>
+              <circle class="mag" stroke-width="1.2" cx="28" cy="16" r="8.5"/>
+              <circle class="f-mag" cx="28" cy="16" r="4"/>
+            </svg>
+            <div>
+              <h3>Quantum and AI</h3>
+              <p>Where quantum computing and AI may meet the problems of mapping, and what's worth watching.</p>
+            </div>
+          </li>
+          <li class="legend-item">
+            <svg class="sym" viewBox="0 0 56 32" aria-hidden="true" focusable="false">
+              <path class="ink" stroke-width="1.8" stroke-linecap="round" d="M28 7L17 28M28 7L39 28"/>
+              <path class="ink" stroke-width="1" d="M21.5 20.5Q28 17.5 34.5 20.5"/>
+              <circle class="ink f-paper" cx="28" cy="5.5" r="2.6"/>
+            </svg>
+            <div>
+              <h3>AI tools</h3>
+              <p>A practical look at the tools members are using, from GIS platforms to general-purpose models.</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="legend-foot"><p class="threads">Threads that run through every area: urban and rural settings, maps that haven't been digitized yet, maps that carry a geospatial layer on top, and the specifics of GIS practice.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="forums">
+    <div class="wrap">
+      <h2>Monthly forums</h2>
+      <p class="section-intro">Each month, a member university takes the lead. Rotating the host keeps the series varied and spreads the work across the council.</p>
+
+      <ol class="route">
+        <li>
+          <span class="stop" aria-hidden="true">1</span>
+          <h3>A university claims a month</h3>
+          <p>Hosting rotates across member institutions, so every campus gets to shape the series.</p>
+        </li>
+        <li>
+          <span class="stop" aria-hidden="true">2</span>
+          <h3>The host picks a topic</h3>
+          <p>Drawn from the focus areas, or from a thread that cuts across them.</p>
+        </li>
+        <li>
+          <span class="stop" aria-hidden="true">3</span>
+          <h3>The host brings the speakers</h3>
+          <p>Faculty, students, librarians, practitioners and industry guests, chosen by the host.</p>
+        </li>
+      </ol>
+
+      <div class="forum-meta">
+        <div class="special">
+          <h3>Special sessions</h3>
+          <p>Alongside the rotation, we're exploring an education-focused panel, a session with major technology companies, and conversations with GIS platform providers and national libraries about how they're applying AI to maps and spatial data.</p>
+        </div>
+        <aside class="notice" id="next" aria-labelledby="next-heading">
+          <h3 id="next-heading">Next meeting</h3>
+          <p class="date">Friday, December 11, 2026</p>
+          <p>A planning session for the forum series: reviewing proposed topics, agreeing on the host rotation, and lining up speakers.</p>
+          <p class="small">Members receive the time, location and joining details by email.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="involved">
+    <div class="wrap">
+      <h2>Get involved</h2>
+      <p class="section-intro">We welcome people across the region who work with maps, spatial data, or the collections that hold them.</p>
+
+      <div class="involve">
+        <div>
+          <h3>Who takes part</h3>
+          <p>Researchers and faculty; librarians, archivists and curators; GIS and data professionals; educators and students; and industry practitioners.</p>
+        </div>
+        <div>
+          <h3>Host a forum</h3>
+          <p>Member universities can claim a month, choose the topic and invite the speakers. Get in touch to put your institution on the calendar.</p>
+        </div>
+        <div>
+          <h3>Stay in the loop</h3>
+          <p>To receive meeting notices or suggest a topic, email the council.</p>
+          <!-- Replace with the council's email address on your domain -->
+          <a class="btn" href="mailto:info@yourdomain.org">Email the council</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="foot-name">Chicagoland AI Map Council</p>
+      <p class="foot-datum">Mapped from State and Madison (41.8820° N, 87.6279° W), where Chicago's address grid begins.</p>
+    </div>
+    <p class="foot-copy">© 2026 Chicagoland AI Map Council</p>
+  </div>
+</footer>
+
+<script>
+  // Pointer readout for the hero chart: approximate coordinates and Chicago grid address.
+  (function () {
+    var hero = document.querySelector('.hero');
+    var svg = hero && hero.querySelector('.chart');
+    if (!svg || !window.DOMPoint) return;
+    var lake = svg.querySelector('#lake');
+    var coords = hero.querySelector('.readout .coords');
+    var where = hero.querySelector('.readout .where');
+
+    var ORIGIN = { x: 795, y: 330, lat: 41.8820, lon: -87.6279 };
+    var UNITS_PER_MILE = 80;
+    var LAT_PER_MILE = 1 / 69.05;
+    var LON_PER_MILE = 1 / (69.17 * Math.cos(ORIGIN.lat * Math.PI / 180));
+
+    function deg(v, pos, neg) { return Math.abs(v).toFixed(4) + '\u00B0 ' + (v >= 0 ? pos : neg); }
+    // Chicago addresses run 800 to the mile, counted from State (east/west) and Madison (north/south).
+    function addr(miles, pos, neg) {
+      var n = Math.round(Math.abs(miles) * 8) * 100;
+      return n === 0 ? '0' : n + ' ' + (miles > 0 ? pos : neg);
+    }
+    function idle() {
+      coords.textContent = deg(ORIGIN.lat, 'N', 'S') + ', ' + deg(ORIGIN.lon, 'E', 'W');
+      where.textContent = 'State & Madison, where the city grid begins';
+    }
+
+    hero.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var m = svg.getScreenCTM();
+      if (!m) return;
+      var p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      var east = (p.x - ORIGIN.x) / UNITS_PER_MILE;
+      var north = (ORIGIN.y - p.y) / UNITS_PER_MILE;
+      coords.textContent = deg(ORIGIN.lat + north * LAT_PER_MILE, 'N', 'S') + ', ' +
+                           deg(ORIGIN.lon + east * LON_PER_MILE, 'E', 'W');
+      var onLake = false;
+      try { onLake = lake.isPointInFill(new DOMPoint(p.x, p.y)); } catch (err) {}
+      where.textContent = onLake
+        ? 'Lake Michigan'
+        : 'Near ' + addr(east, 'E', 'W') + ', ' + addr(north, 'N', 'S') + ' on the city grid';
+    });
+    hero.addEventListener('pointerleave', idle);
+  })();
+</script>
+</body>
+</html>
